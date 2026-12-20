@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { rupees, useApp, useCart } from "@/components/providers";
 import { PRESET_LOCATIONS } from "@/lib/config";
 import type { Bill, PricedCart } from "@/lib/types";
+import { DemoCheckout } from "@/components/demo-checkout";
 
 interface Address {
   id: number;
@@ -19,6 +20,11 @@ type Step = "address" | "pay";
 const METHODS = ["UPI", "Card", "Netbanking", "Cash"] as const;
 
 export default function CheckoutPage() {
+  const { demoMode } = useApp();
+  return demoMode ? <DemoCheckout /> : <ConnectedCheckout />;
+}
+
+function ConnectedCheckout() {
   const router = useRouter();
   const { userEmail, setLocation } = useApp();
   const cart = useCart();

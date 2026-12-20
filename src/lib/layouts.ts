@@ -2,6 +2,7 @@ import "server-only";
 import { aiEnabled } from "./ai/model";
 import type { Block, Layout } from "./blocks";
 import { getCategories, railProducts } from "./catalog";
+import { isDemoMode } from "./demo-mode";
 
 export function categoryHref(topSlug: string, subId: number) {
   return `/cn/${topSlug}/${subId}`;
@@ -21,7 +22,7 @@ export async function homeLayout(storeId: number, etaMinutes: number | null): Pr
       },
     },
   ];
-  if (aiEnabled()) {
+  if (!isDemoMode() && aiEnabled()) {
     blocks.push({
       type: "ai_promo",
       id: "ai",

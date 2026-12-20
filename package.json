@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "test:smoke": "node scripts/smoke-test.mjs",
     "typecheck": "tsc --noEmit",
     "db:seed": "tsx scripts/seed.ts",
     "db:seed:fast": "tsx scripts/seed.ts --no-embeddings",

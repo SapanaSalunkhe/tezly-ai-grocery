@@ -3,6 +3,8 @@ import { cookies } from "next/headers";
 import { LOCATION_COOKIE } from "./config";
 import { DEFAULT_RULES, estimateEta, priceCart, type StockInfo } from "./pricing";
 import { supabaseServer } from "./supabase/server";
+import { isDemoMode } from "./demo-mode";
+import { demoCards, demoCategories, demoProduct, demoResolve, demoStore } from "./demo-catalog";
 import type { CartLine, DeliveryLocation, PricedCart, PricingRules, ProductCard, Store } from "./types";
 
 
@@ -17,6 +19,7 @@ export async function getLocation(): Promise<DeliveryLocation | null> {
 }
 
 export async function resolveLocation(lat: number, lng: number) {
+  if (isDemoMode()) return demoResolve(lat, lng);
   const sb = await supabaseServer();
   const { data, error } = await sb.rpc("resolve_stores", { p_lat: lat, p_lng: lng });
   if (error) throw error;
@@ -31,12 +34,14 @@ export async function resolveLocation(lat: number, lng: number) {
 }
 
 export async function getStore(storeId: number) {
+  if (isDemoMode()) return demoStore(storeId);
   const sb = await supabaseServer();
   const { data } = await sb.from("stores").select("id,name,type,prep_minutes,stress_level,is_disrupted").eq("id", storeId).single();
   return data;
 }
 
 export async function getRules(): Promise<PricingRules> {
+  if (isDemoMode()) return DEFAULT_RULES;
   const sb = await supabaseServer();
   const { data } = await sb.from("pricing_rules").select("rules").eq("id", 1).maybeSingle();
   return (data?.rules as PricingRules) ?? DEFAULT_RULES;
@@ -53,6 +58,7 @@ export interface Category {
 }
 
 export async function getCategories(): Promise<{ top: Category[]; children: Map<number, Category[]> }> {
+  if (isDemoMode()) return demoCategories();
   const sb = await supabaseServer();
   const { data } = await sb.from("categories").select("*").order("sort");
   const all = (data ?? []) as Category[];
@@ -112,6 +118,7 @@ function onePerProduct(cards: ProductCard[]): ProductCard[] {
 /** Priced cards for given products at one store, in the order of `productIds`. */
 export async function cardsForProducts(storeId: number, productIds: number[]): Promise<ProductCard[]> {
   if (productIds.length === 0) return [];
+  if (isDemoMode()) return demoCards().filter((c) => productIds.includes(c.productId)).sort((a, b) => productIds.indexOf(a.productId) - productIds.indexOf(b.productId));
   const sb = await supabaseServer();
   const { data, error } = await sb.from("inventory").select(INV_SELECT).eq("store_id", storeId).in("variants.product_id", productIds);
   if (error) throw error;
@@ -121,6 +128,7 @@ export async function cardsForProducts(storeId: number, productIds: number[]): P
 }
 
 export async function categoryProducts(storeId: number, categoryId: number): Promise<ProductCard[]> {
+  if (isDemoMode()) return onePerProduct(demoCards().filter((c) => c.categoryId === categoryId));
   const sb = await supabaseServer();
   const { data, error } = await sb
     .from("inventory")
@@ -134,6 +142,7 @@ export async function categoryProducts(storeId: number, categoryId: number): Pro
 }
 
 export async function railProducts(storeId: number, categoryIds: number[], limit = 12): Promise<ProductCard[]> {
+  if (isDemoMode()) return onePerProduct(demoCards().filter((c) => categoryIds.includes(c.categoryId))).slice(0, limit);
   const sb = await supabaseServer();
   const { data, error } = await sb
     .from("inventory")
@@ -147,6 +156,10 @@ export async function railProducts(storeId: number, categoryIds: number[], limit
 }
 
 export async function getProduct(storeId: number | null, productId: number) {
+  if (isDemoMode()) {
+    const result = demoProduct(productId);
+    return result ? { ...result, variants: storeId ? result.variants : [] } : null;
+  }
   const sb = await supabaseServer();
   const { data: product } = await sb
     .from("products")
@@ -169,6 +182,12 @@ export async function similarProducts(storeId: number, categoryId: number, exclu
 }
 
 export async function keywordSearch(storeId: number, q: string, offset = 0, limit = 24) {
+  if (isDemoMode()) {
+    const terms = q.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    const matches = onePerProduct(demoCards().filter((c) => terms.every((t) => (c.name + " " + c.brand + " " + (c.categoryId ? demoProduct(c.productId)?.category?.name : "")).toLowerCase().includes(t))));
+    const start = Math.max(0, Math.floor(offset) || 0);
+    return { cards: matches.slice(start, start + limit), nextOffset: start + limit < matches.length ? start + limit : null };
+  }
   const sb = await supabaseServer();
   const { data, error } = await sb.rpc("search_products", { p_store: storeId, p_query: q, p_limit: limit, p_offset: offset });
   if (error) throw error;
@@ -177,6 +196,7 @@ export async function keywordSearch(storeId: number, q: string, offset = 0, limi
 }
 
 export async function suggest(q: string) {
+  if (isDemoMode()) return [...new Set(demoCards().map((c) => c.name))].filter((n) => n.toLowerCase().includes(q.toLowerCase())).slice(0, 6);
   const sb = await supabaseServer();
   const { data } = await sb.rpc("suggest_products", { p_query: q, p_limit: 6 });
   return ((data ?? []) as { name: string }[]).map((r) => r.name);
@@ -186,6 +206,10 @@ export async function suggest(q: string) {
 export async function stockFor(storeId: number, variantIds: number[]): Promise<Map<number, StockInfo>> {
   const map = new Map<number, StockInfo>();
   if (variantIds.length === 0) return map;
+  if (isDemoMode()) {
+    for (const c of demoCards()) if (variantIds.includes(c.variantId)) map.set(c.variantId, c);
+    return map;
+  }
   const sb = await supabaseServer();
   const { data, error } = await sb.from("inventory").select(INV_SELECT).eq("store_id", storeId).in("variant_id", variantIds);
   if (error) throw error;

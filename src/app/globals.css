@@ -7,7 +7,7 @@
   --color-brand-100: #d1fae9;
   --color-brand-700: #0b6e53;
   --color-accent: #f97316;
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 html {

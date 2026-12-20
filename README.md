@@ -21,6 +21,14 @@ LangChain + LangGraph · Claude Opus 5.5 · Transformers.js (local embeddings)
   - order support assistant that files issues and refunds by a fixed rule — *LangGraph agent*
   - smarter substitutes for out-of-stock items — *LangChain*
 
+## Local demo
+
+Run the app without external credentials using `npm install` followed by `npm run dev`.
+Open http://localhost:3000 and choose a Hyderabad delivery area. The local catalog,
+search, cart pricing and simulated checkout work in demo mode. Email login, saved
+accounts, hosted order history and the AI assistant require the connected services
+described below.
+
 ## Quick start
 
 ```bash

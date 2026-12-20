@@ -84,6 +84,7 @@ interface AppCtx {
   location: DeliveryLocation | null;
   setLocation: (input: { lat: number; lng: number; label: string; addressId?: number | null }) => Promise<{ serviceable: boolean }>;
   aiEnabled: boolean;
+  demoMode: boolean;
   userEmail: string | null;
   panel: "cart" | "chat" | "location" | null;
   openPanel: (p: AppCtx["panel"]) => void;
@@ -96,11 +97,13 @@ export function Providers({
   initialLocation,
   aiEnabled,
   userEmail,
+  demoMode,
 }: {
   children: ReactNode;
   initialLocation: DeliveryLocation | null;
   aiEnabled: boolean;
   userEmail: string | null;
+  demoMode: boolean;
 }) {
   const router = useRouter();
   const [location, setLoc] = useState(initialLocation);
@@ -121,7 +124,7 @@ export function Providers({
   );
 
   return (
-    <AppContext.Provider value={{ location, setLocation, aiEnabled, userEmail, panel, openPanel: setPanel }}>
+    <AppContext.Provider value={{ location, setLocation, aiEnabled, userEmail, demoMode, panel, openPanel: setPanel }}>
       <CartProvider>{children}</CartProvider>
     </AppContext.Provider>
   );

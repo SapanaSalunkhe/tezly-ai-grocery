@@ -2,6 +2,8 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
+import { useApp } from "@/components/providers";
+import Link from "next/link";
 
 export default function LoginPage() {
   return (
@@ -12,6 +14,7 @@ export default function LoginPage() {
 }
 
 function Login() {
+  const { demoMode } = useApp();
   const router = useRouter();
   const next = useSearchParams().get("next") ?? "/";
   const [email, setEmail] = useState("");
@@ -41,6 +44,13 @@ function Login() {
     router.refresh();
   }
 
+  if (demoMode) return (
+    <div className="mx-auto max-w-sm space-y-4 py-12">
+      <h1 className="text-2xl font-bold">Login unavailable in demo mode</h1>
+      <p className="text-sm text-zinc-600">You can browse products and try a simulated checkout without an account. Email login requires a connected Supabase project.</p>
+      <Link href="/" className="inline-block rounded-lg bg-brand px-4 py-2 font-semibold text-white">Continue shopping</Link>
+    </div>
+  );
   return (
     <div className="mx-auto max-w-sm py-12">
       <h1 className="mb-1 text-2xl font-bold">Log in or sign up</h1>
